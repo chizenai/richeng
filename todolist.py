@@ -3,57 +3,13 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QL
 from PyQt6.QtCore import Qt, QPoint, QDateTime
 from PyQt6.QtGui import QAction
 
-APP_NAME = "RichengTodo"
+DATA_FILE = "todo_data.json"
+CONFIG_FILE = "todo_config.json"
 
-
-def get_base_dir():
-    # 获取程序所在目录
-    if getattr(sys, "frozen", False):
-        # 打包成exe时的路径
-        return os.path.dirname(sys.executable)
-    # 开发时的路径
-    return os.path.dirname(os.path.abspath(__file__))
-
-
-BASE_DIR = get_base_dir()
-
-
-def get_storage_dir():
-    # 打包为安装版后，安装目录可能不可写，统一使用用户目录保存数据
-    if getattr(sys, "frozen", False):
-        app_data = os.getenv("APPDATA")
-        if app_data:
-            path = os.path.join(app_data, APP_NAME)
-            os.makedirs(path, exist_ok=True)
-            return path
-    return BASE_DIR
-
-
-STORAGE_DIR = get_storage_dir()
-DATA_FILE = os.path.join(STORAGE_DIR, "todo_data.json")
-CONFIG_FILE = os.path.join(STORAGE_DIR, "todo_config.json")
-
-
-def migrate_legacy_files():
-    # 兼容历史版本：若之前数据在程序目录，首次升级自动迁移到用户目录
-    if STORAGE_DIR == BASE_DIR:
-        return
-    for file_name in ("todo_data.json", "todo_config.json"):
-        src = os.path.join(BASE_DIR, file_name)
-        dst = os.path.join(STORAGE_DIR, file_name)
-        if os.path.exists(src) and not os.path.exists(dst):
-            try:
-                with open(src, "r", encoding="utf-8") as f:
-                    content = f.read()
-                with open(dst, "w", encoding="utf-8") as f:
-                    f.write(content)
-            except Exception:
-                pass
 
 class TodoApp(QWidget):
     def __init__(self):
         super().__init__()
-        migrate_legacy_files()
         self.data = {"daily": [], "recent": []}
         self.load_data()
         self.init_window()
