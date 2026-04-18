@@ -3,8 +3,15 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QL
 from PyQt6.QtCore import Qt, QPoint, QDateTime
 from PyQt6.QtGui import QAction
 
-DATA_FILE = "todo_data.json"
-CONFIG_FILE = "todo_config.json"
+def get_app_dir():
+    if getattr(sys, 'frozen', False):
+        return os.path.dirname(sys.executable)
+    else:
+        return os.path.dirname(os.path.abspath(__file__))
+
+APP_DIR = get_app_dir()
+DATA_FILE = os.path.join(APP_DIR, "todo_data.json")
+CONFIG_FILE = os.path.join(APP_DIR, "todo_config.json")
 
 
 class TodoApp(QWidget):
