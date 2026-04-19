@@ -1,15 +1,15 @@
 {
   "daily": [
     {
+      "text": "回放，断点",
+      "done": false
+    },
+    {
       "text": "英语",
       "done": true
     },
     {
       "text": "论文",
-      "done": false
-    },
-    {
-      "text": "回放，断点",
       "done": false
     },
     {
@@ -24,13 +24,8 @@
       "done": true
     },
     {
-      "text": "SNMP系统",
-      "deadline": "2026-03-17 21:08",
-      "done": true
-    },
-    {
-      "text": "SNMP论文（简写）",
-      "deadline": "2026-04-10 08:26",
+      "text": "自习室论文",
+      "deadline": "2026-04-12 08:26",
       "done": true
     },
     {
@@ -39,8 +34,13 @@
       "done": true
     },
     {
-      "text": "自习室论文",
-      "deadline": "2026-04-12 08:26",
+      "text": "SNMP论文（简写）",
+      "deadline": "2026-04-10 08:26",
+      "done": true
+    },
+    {
+      "text": "SNMP系统",
+      "deadline": "2026-03-17 21:08",
       "done": true
     },
     {
