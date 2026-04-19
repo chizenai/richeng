@@ -62,7 +62,8 @@ class DraggableListWidget(QListWidget):
             source_type = event.mimeData().property("source_type")
             if source_type == self.task_type:
                 source_row = event.mimeData().property("source_row")
-                target_row = self.indexAt(event.pos()).row()
+                # Qt6中使用position()而不是pos()
+                target_row = self.indexAt(event.position().toPoint()).row()
                 
                 if target_row == -1:
                     target_row = self.count() - 1
@@ -437,8 +438,20 @@ class TodoApp(QWidget):
         # 创建对话框
         dialog = QDialog(self)
         dialog.setWindowTitle("编辑任务")
-        dialog.setFixedSize(400, 250)
+        dialog.setFixedSize(400, 280)
+        # 设置对话框样式，与主界面保持一致
+        dialog.setStyleSheet('''
+            QDialog { background-color: rgba(30, 30, 35, 230); }
+            QLabel { color: #ffffff; font-family: 'Microsoft YaHei'; font-size: 14px; }
+            QLineEdit, QDateTimeEdit { background-color: #3b3b45; border: 1px solid #555; border-radius: 5px; padding: 8px; color: #ffffff; font-family: 'Microsoft YaHei'; font-size: 14px; }
+            QPushButton { background-color: #4a4a5a; border-radius: 5px; padding: 8px 15px; color: #ffffff; font-family: 'Microsoft YaHei'; font-size: 14px; }
+            QPushButton:hover { background-color: #5a5a6a; }
+            QPushButton:checked { background-color: #6a6a7a; border: 1px solid #ffffff; }
+        ''')
+        
         layout = QVBoxLayout(dialog)
+        layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
         
         # 任务内容输入
         content_label = QLabel("任务内容:")
@@ -453,14 +466,17 @@ class TodoApp(QWidget):
         layout.addWidget(type_label)
         
         type_layout = QHBoxLayout()
+        type_layout.setSpacing(20)
         
         daily_radio = QPushButton("每日事务")
         daily_radio.setCheckable(True)
         daily_radio.setChecked(t_type == "daily")
+        daily_radio.setMinimumHeight(40)
         
         recent_radio = QPushButton("最近事务")
         recent_radio.setCheckable(True)
         recent_radio.setChecked(t_type == "recent")
+        recent_radio.setMinimumHeight(40)
         
         # 互斥选择
         def toggle_daily():
@@ -486,6 +502,7 @@ class TodoApp(QWidget):
         
         date_picker = QDateTimeEdit()
         date_picker.setCalendarPopup(True)
+        date_picker.setMinimumHeight(40)
         if t_type == "recent" and "deadline" in task:
             try:
                 current_time = QDateTime.fromString(task["deadline"], "yyyy-MM-dd HH:mm")
@@ -501,12 +518,17 @@ class TodoApp(QWidget):
         # 添加按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
+        btn_layout.setSpacing(15)
         
         cancel_btn = QPushButton("取消")
+        cancel_btn.setMinimumHeight(40)
+        cancel_btn.setMinimumWidth(100)
         cancel_btn.clicked.connect(dialog.reject)
         btn_layout.addWidget(cancel_btn)
         
         ok_btn = QPushButton("确定")
+        ok_btn.setMinimumHeight(40)
+        ok_btn.setMinimumWidth(100)
         ok_btn.clicked.connect(dialog.accept)
         btn_layout.addWidget(ok_btn)
         
