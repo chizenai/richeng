@@ -1,7 +1,7 @@
 import sys, json, os
-from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QListWidget, QSystemTrayIcon, QMenu, QDateTimeEdit, QSlider, QListWidgetItem, QCheckBox, QDialog)
-from PyQt6.QtCore import Qt, QPoint, QDateTime
-from PyQt6.QtGui import QAction
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QListWidget, QSystemTrayIcon, QMenu, QDateTimeEdit, QSlider, QListWidgetItem, QCheckBox, QDialog, QComboBox)
+from PyQt6.QtCore import Qt, QPoint, QDateTime, QMimeData
+from PyQt6.QtGui import QAction, QDrag
 
 def get_app_dir():
     if getattr(sys, 'frozen', False):
@@ -12,6 +12,69 @@ def get_app_dir():
 APP_DIR = get_app_dir()
 DATA_FILE = os.path.join(APP_DIR, "todo_data.json")
 CONFIG_FILE = os.path.join(APP_DIR, "todo_config.json")
+
+
+class DraggableListWidget(QListWidget):
+    def __init__(self, task_type, parent=None):
+        super().__init__(parent)
+        self.task_type = task_type
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setDragDropMode(QListWidget.DragDropMode.InternalMove)
+        self.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
+        self._parent_app = None
+    
+    def set_parent_app(self, app):
+        self._parent_app = app
+    
+    def startDrag(self, actions):
+        drag = QDrag(self)
+        mime_data = QMimeData()
+        current_row = self.currentRow()
+        mime_data.setData("application/x-qabstractitemmodeldatalist", b'')
+        mime_data.setProperty("source_row", current_row)
+        mime_data.setProperty("source_type", self.task_type)
+        drag.setMimeData(mime_data)
+        drag.exec(actions)
+    
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasFormat("application/x-qabstractitemmodeldatalist"):
+            source_type = event.mimeData().property("source_type")
+            if source_type == self.task_type:
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        else:
+            event.ignore()
+    
+    def dragMoveEvent(self, event):
+        if event.mimeData().hasFormat("application/x-qabstractitemmodeldatalist"):
+            source_type = event.mimeData().property("source_type")
+            if source_type == self.task_type:
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        else:
+            event.ignore()
+    
+    def dropEvent(self, event):
+        if event.mimeData().hasFormat("application/x-qabstractitemmodeldatalist"):
+            source_type = event.mimeData().property("source_type")
+            if source_type == self.task_type:
+                source_row = event.mimeData().property("source_row")
+                target_row = self.indexAt(event.pos()).row()
+                
+                if target_row == -1:
+                    target_row = self.count() - 1
+                
+                if source_row != target_row and self._parent_app:
+                    self._parent_app.move_task(self.task_type, source_row, target_row)
+                
+                event.acceptProposedAction()
+            else:
+                event.ignore()
+        else:
+            event.ignore()
 
 
 class TodoApp(QWidget):
@@ -123,20 +186,50 @@ class TodoApp(QWidget):
         # 每日事务部分
         daily_widget = QWidget()
         daily_layout = QVBoxLayout(daily_widget)
+        
+        # 每日事务标题和排序
+        daily_header_layout = QHBoxLayout()
         daily_label = QLabel("每日事务")
         daily_label.setStyleSheet("font-size: 14px; font-weight: bold;")
-        self.daily_list = QListWidget()
-        daily_layout.addWidget(daily_label)
+        
+        # 排序下拉框
+        self.daily_sort_combo = QComboBox()
+        self.daily_sort_combo.addItems(["默认顺序", "按完成状态"])
+        self.daily_sort_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
+        self.daily_sort_combo.currentIndexChanged.connect(lambda: self.on_daily_sort_changed())
+        
+        daily_header_layout.addWidget(daily_label)
+        daily_header_layout.addStretch()
+        daily_header_layout.addWidget(self.daily_sort_combo)
+        
+        daily_layout.addLayout(daily_header_layout)
+        self.daily_list = DraggableListWidget("daily")
+        self.daily_list.set_parent_app(self)
         daily_layout.addWidget(self.daily_list)
         h_layout.addWidget(daily_widget)
         
         # 最近事务部分
         recent_widget = QWidget()
         recent_layout = QVBoxLayout(recent_widget)
+        
+        # 最近事务标题和排序
+        recent_header_layout = QHBoxLayout()
         recent_label = QLabel("最近事务")
         recent_label.setStyleSheet("font-size: 14px; font-weight: bold;")
-        self.recent_list = QListWidget()
-        recent_layout.addWidget(recent_label)
+        
+        # 排序下拉框
+        self.recent_sort_combo = QComboBox()
+        self.recent_sort_combo.addItems(["默认顺序", "按截止日期", "按完成状态", "自动排序（即将到期优先）"])
+        self.recent_sort_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
+        self.recent_sort_combo.currentIndexChanged.connect(lambda: self.on_recent_sort_changed())
+        
+        recent_header_layout.addWidget(recent_label)
+        recent_header_layout.addStretch()
+        recent_header_layout.addWidget(self.recent_sort_combo)
+        
+        recent_layout.addLayout(recent_header_layout)
+        self.recent_list = DraggableListWidget("recent")
+        self.recent_list.set_parent_app(self)
         recent_layout.addWidget(self.recent_list)
         h_layout.addWidget(recent_widget)
         
@@ -235,12 +328,12 @@ class TodoApp(QWidget):
             dl.setStyleSheet("color: #aaa; font-size: 10px;")
             l.addStretch()
             l.addWidget(dl)
-            # 添加编辑时间按钮
-            edit_btn = QPushButton("编辑时间")
-            edit_btn.setStyleSheet("background: transparent; color: #aaaaaa; text-decoration: underline; font-size: 10px;")
-            edit_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            edit_btn.clicked.connect(lambda _, i=index: self.edit_task_time(i))
-            l.addWidget(edit_btn)
+        # 添加编辑按钮
+        edit_btn = QPushButton("编辑")
+        edit_btn.setStyleSheet("background: transparent; color: #aaaaaa; text-decoration: underline; font-size: 10px;")
+        edit_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        edit_btn.clicked.connect(lambda _, i=index, t=t_type: self.edit_task(i, t))
+        l.addWidget(edit_btn)
         db = QPushButton("删除")
         db.setStyleSheet("background: transparent; color: #ff5555; text-decoration: underline;")
         db.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -258,29 +351,152 @@ class TodoApp(QWidget):
         self.save_data()
         self.refresh_lists()
 
-    def edit_task_time(self, index):
-        # 编辑最近事务的时间
-        task = self.data["recent"][index]
+    def move_task(self, t_type, source_index, target_index):
+        # 移动任务
+        if source_index < 0 or source_index >= len(self.data[t_type]):
+            return
+        if target_index < 0 or target_index >= len(self.data[t_type]):
+            return
+        
+        # 从源位置移除并插入到目标位置
+        task = self.data[t_type].pop(source_index)
+        # 调整目标索引（如果源索引在目标索引之前，移除后目标索引需要减1）
+        if source_index < target_index:
+            target_index -= 1
+        self.data[t_type].insert(target_index, task)
+        
+        self.save_data()
+        self.refresh_lists()
+
+    def sort_tasks(self, t_type, sort_by):
+        # 排序任务
+        if sort_by == "deadline":
+            # 按截止日期排序（仅对最近事务）
+            if t_type == "recent":
+                self.data["recent"].sort(key=lambda x: QDateTime.fromString(x.get("deadline", ""), "yyyy-MM-dd HH:mm") if x.get("deadline") else QDateTime())
+        elif sort_by == "deadline_desc":
+            # 按截止日期倒序排序（即将到期的排在前面）
+            if t_type == "recent":
+                self.data["recent"].sort(key=lambda x: QDateTime.fromString(x.get("deadline", ""), "yyyy-MM-dd HH:mm") if x.get("deadline") else QDateTime(), reverse=True)
+        elif sort_by == "status":
+            # 按完成状态排序（未完成的在前）
+            self.data[t_type].sort(key=lambda x: x.get("done", False))
+        elif sort_by == "status_desc":
+            # 按完成状态倒序排序（已完成的在前）
+            self.data[t_type].sort(key=lambda x: x.get("done", False), reverse=True)
+        
+        self.save_data()
+        self.refresh_lists()
+
+    def sort_recent_by_deadline(self):
+        # 最近事务按截止日期自动排序（即将到期的排在前面）
+        if self.data["recent"]:
+            # 过滤出有截止日期的任务
+            tasks_with_deadline = [task for task in self.data["recent"] if task.get("deadline")]
+            tasks_without_deadline = [task for task in self.data["recent"] if not task.get("deadline")]
+            
+            # 按截止日期排序（即将到期的排在前面）
+            tasks_with_deadline.sort(key=lambda x: QDateTime.fromString(x.get("deadline", ""), "yyyy-MM-dd HH:mm"))
+            
+            # 合并排序后的任务
+            self.data["recent"] = tasks_with_deadline + tasks_without_deadline
+            
+            self.save_data()
+            self.refresh_lists()
+
+    def on_daily_sort_changed(self):
+        # 每日事务排序改变
+        index = self.daily_sort_combo.currentIndex()
+        if index == 0:
+            # 默认顺序，不做处理
+            pass
+        elif index == 1:
+            # 按完成状态排序（未完成的在前）
+            self.sort_tasks("daily", "status")
+
+    def on_recent_sort_changed(self):
+        # 最近事务排序改变
+        index = self.recent_sort_combo.currentIndex()
+        if index == 0:
+            # 默认顺序，不做处理
+            pass
+        elif index == 1:
+            # 按截止日期排序（即将到期的在前）
+            self.sort_tasks("recent", "deadline")
+        elif index == 2:
+            # 按完成状态排序（未完成的在前）
+            self.sort_tasks("recent", "status")
+        elif index == 3:
+            # 自动排序（即将到期优先）
+            self.sort_recent_by_deadline()
+
+    def edit_task(self, index, t_type):
+        # 编辑任务的完整功能
+        task = self.data[t_type][index]
         
         # 创建对话框
         dialog = QDialog(self)
-        dialog.setWindowTitle("编辑时间")
-        dialog.setFixedSize(300, 150)
+        dialog.setWindowTitle("编辑任务")
+        dialog.setFixedSize(400, 250)
         layout = QVBoxLayout(dialog)
         
-        # 添加时间选择器
-        time_label = QLabel("选择新的截止时间:")
-        layout.addWidget(time_label)
+        # 任务内容输入
+        content_label = QLabel("任务内容:")
+        layout.addWidget(content_label)
         
-        time_edit = QDateTimeEdit()
-        time_edit.setCalendarPopup(True)
-        try:
-            current_time = QDateTime.fromString(task["deadline"], "yyyy-MM-dd HH:mm")
-            time_edit.setDateTime(current_time)
-        except:
-            time_edit.setDateTime(QDateTime.currentDateTime())
-        time_edit.setDisplayFormat("yyyy-MM-dd HH:mm")
-        layout.addWidget(time_edit)
+        content_edit = QLineEdit()
+        content_edit.setText(task["text"])
+        layout.addWidget(content_edit)
+        
+        # 任务类型选择
+        type_label = QLabel("任务类型:")
+        layout.addWidget(type_label)
+        
+        type_layout = QHBoxLayout()
+        
+        daily_radio = QPushButton("每日事务")
+        daily_radio.setCheckable(True)
+        daily_radio.setChecked(t_type == "daily")
+        
+        recent_radio = QPushButton("最近事务")
+        recent_radio.setCheckable(True)
+        recent_radio.setChecked(t_type == "recent")
+        
+        # 互斥选择
+        def toggle_daily():
+            daily_radio.setChecked(True)
+            recent_radio.setChecked(False)
+            date_picker.setVisible(recent_radio.isChecked())
+            
+        def toggle_recent():
+            recent_radio.setChecked(True)
+            daily_radio.setChecked(False)
+            date_picker.setVisible(recent_radio.isChecked())
+        
+        daily_radio.clicked.connect(toggle_daily)
+        recent_radio.clicked.connect(toggle_recent)
+        
+        type_layout.addWidget(daily_radio)
+        type_layout.addWidget(recent_radio)
+        layout.addLayout(type_layout)
+        
+        # 截止日期选择（仅对最近事务）
+        date_label = QLabel("截止时间:")
+        layout.addWidget(date_label)
+        
+        date_picker = QDateTimeEdit()
+        date_picker.setCalendarPopup(True)
+        if t_type == "recent" and "deadline" in task:
+            try:
+                current_time = QDateTime.fromString(task["deadline"], "yyyy-MM-dd HH:mm")
+                date_picker.setDateTime(current_time)
+            except:
+                date_picker.setDateTime(QDateTime.currentDateTime())
+        else:
+            date_picker.setDateTime(QDateTime.currentDateTime())
+        date_picker.setDisplayFormat("yyyy-MM-dd HH:mm")
+        date_picker.setVisible(t_type == "recent")
+        layout.addWidget(date_picker)
         
         # 添加按钮
         btn_layout = QHBoxLayout()
@@ -298,9 +514,36 @@ class TodoApp(QWidget):
         
         # 显示对话框
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            # 更新时间
-            new_time = time_edit.dateTime().toString("yyyy-MM-dd HH:mm")
-            self.data["recent"][index]["deadline"] = new_time
+            # 获取新的任务内容
+            new_text = content_edit.text().strip()
+            if not new_text:
+                return  # 如果内容为空，不做修改
+            
+            # 获取新的任务类型
+            new_type = "recent" if recent_radio.isChecked() else "daily"
+            
+            # 更新任务数据
+            if new_type == t_type:
+                # 类型不变，只更新内容和截止时间
+                self.data[t_type][index]["text"] = new_text
+                if new_type == "recent":
+                    new_time = date_picker.dateTime().toString("yyyy-MM-dd HH:mm")
+                    self.data[t_type][index]["deadline"] = new_time
+            else:
+                # 类型改变，需要移动任务
+                # 从原类型中移除
+                old_task = self.data[t_type].pop(index)
+                
+                # 创建新任务
+                new_task = {"text": new_text, "done": old_task["done"]}
+                if new_type == "recent":
+                    new_time = date_picker.dateTime().toString("yyyy-MM-dd HH:mm")
+                    new_task["deadline"] = new_time
+                
+                # 添加到新类型
+                self.data[new_type].append(new_task)
+            
+            # 保存数据并刷新列表
             self.save_data()
             self.refresh_lists()
 
