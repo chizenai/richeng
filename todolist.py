@@ -1020,12 +1020,79 @@ class TodoApp(QWidget):
     def open_settings(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("设置")
-        dialog.setFixedSize(400, 350)
+        dialog.setFixedSize(400, 380)
+        
+        # 设置对话框整体样式
+        dialog.setStyleSheet('''
+            QDialog { 
+                background-color: rgba(30, 30, 35, 255); 
+            }
+            QLabel { 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QSlider::groove:horizontal {
+                border: 1px solid #555;
+                background: #3b3b45;
+                height: 8px;
+                border-radius: 4px;
+            }
+            QSlider::handle:horizontal {
+                background: #6a6a7a;
+                border: 1px solid #888;
+                width: 18px;
+                margin: -5px 0;
+                border-radius: 9px;
+            }
+            QSlider::handle:horizontal:hover {
+                background: #8a8a9a;
+            }
+            QPushButton { 
+                background-color: #4a4a5a; 
+                border-radius: 5px; 
+                padding: 8px 15px; 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QPushButton:hover { 
+                background-color: #5a5a6a; 
+            }
+            QGroupBox { 
+                color: #ffffff; 
+                border: 1px solid #555; 
+                border-radius: 5px; 
+                margin-top: 20px;
+                padding-top: 15px;
+                background-color: rgba(50, 50, 55, 200);
+            }
+            QGroupBox::title { 
+                subcontrol-origin: margin; 
+                left: 15px; 
+                top: -10px;
+                padding: 0 5px;
+                background-color: rgba(30, 30, 35, 255);
+                color: #ffffff;
+                font-weight: bold;
+            }
+        ''')
+        
         layout = QVBoxLayout(dialog)
+        layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
+        
+        # 透明度设置标题
+        opacity_title = QLabel("透明度设置")
+        opacity_title.setStyleSheet("font-weight: bold; font-size: 15px;")
+        layout.addWidget(opacity_title)
         
         # 透明度设置
         op_l = QHBoxLayout()
-        op_l.addWidget(QLabel("透明度:"))
+        opacity_label = QLabel("透明度:")
+        opacity_label.setStyleSheet("color: #ffffff; font-size: 14px;")
+        op_l.addWidget(opacity_label)
+        
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(20, 100)
         slider.setValue(int(self.windowOpacity() * 100))
@@ -1035,17 +1102,9 @@ class TodoApp(QWidget):
         
         # 备份恢复分组
         backup_group = QGroupBox("数据备份与恢复")
-        backup_group.setStyleSheet("""
-            QGroupBox { 
-                color: #ffffff; 
-                border: 1px solid #555; 
-                border-radius: 5px; 
-                margin-top: 10px;
-                padding-top: 10px;
-            }
-            QGroupBox::title { subcontrol-origin: margin; left: 10px; }
-        """)
         backup_layout = QVBoxLayout(backup_group)
+        backup_layout.setSpacing(15)
+        backup_layout.setContentsMargins(15, 25, 15, 15)
         
         # 导出备份按钮
         export_btn = QPushButton("导出备份")
