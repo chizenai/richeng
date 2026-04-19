@@ -1020,7 +1020,7 @@ class TodoApp(QWidget):
     def open_settings(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("设置")
-        dialog.setFixedSize(400, 380)
+        dialog.setFixedSize(400, 400)
         
         # 设置对话框整体样式
         dialog.setStyleSheet('''
@@ -1059,32 +1059,15 @@ class TodoApp(QWidget):
             QPushButton:hover { 
                 background-color: #5a5a6a; 
             }
-            QGroupBox { 
-                color: #ffffff; 
-                border: 1px solid #555; 
-                border-radius: 5px; 
-                margin-top: 20px;
-                padding-top: 15px;
-                background-color: rgba(50, 50, 55, 200);
-            }
-            QGroupBox::title { 
-                subcontrol-origin: margin; 
-                left: 15px; 
-                top: -10px;
-                padding: 0 5px;
-                background-color: rgba(30, 30, 35, 255);
-                color: #ffffff;
-                font-weight: bold;
-            }
         ''')
         
         layout = QVBoxLayout(dialog)
         layout.setSpacing(15)
-        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setContentsMargins(25, 25, 25, 25)
         
         # 透明度设置标题
         opacity_title = QLabel("透明度设置")
-        opacity_title.setStyleSheet("font-weight: bold; font-size: 15px;")
+        opacity_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
         layout.addWidget(opacity_title)
         
         # 透明度设置
@@ -1100,21 +1083,39 @@ class TodoApp(QWidget):
         op_l.addWidget(slider)
         layout.addLayout(op_l)
         
-        # 备份恢复分组
-        backup_group = QGroupBox("数据备份与恢复")
-        backup_layout = QVBoxLayout(backup_group)
+        # 添加分隔线
+        separator = QLabel("")
+        separator.setStyleSheet("border-top: 1px solid #555;")
+        layout.addWidget(separator)
+        
+        # 数据备份与恢复标题
+        backup_title = QLabel("数据备份与恢复")
+        backup_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
+        layout.addWidget(backup_title)
+        
+        # 备份恢复容器（使用QWidget代替QGroupBox，避免标题样式问题）
+        backup_container = QWidget()
+        backup_container.setStyleSheet("""
+            QWidget {
+                background-color: rgba(50, 50, 55, 200);
+                border: 1px solid #555;
+                border-radius: 8px;
+            }
+        """)
+        
+        backup_layout = QVBoxLayout(backup_container)
         backup_layout.setSpacing(15)
-        backup_layout.setContentsMargins(15, 25, 15, 15)
+        backup_layout.setContentsMargins(20, 20, 20, 20)
         
         # 导出备份按钮
         export_btn = QPushButton("导出备份")
-        export_btn.setMinimumHeight(35)
+        export_btn.setMinimumHeight(40)
         export_btn.clicked.connect(lambda: self.handle_export_backup(dialog))
         backup_layout.addWidget(export_btn)
         
         # 导入备份按钮
         import_btn = QPushButton("导入备份")
-        import_btn.setMinimumHeight(35)
+        import_btn.setMinimumHeight(40)
         import_btn.clicked.connect(lambda: self.handle_import_backup(dialog))
         backup_layout.addWidget(import_btn)
         
@@ -1122,15 +1123,16 @@ class TodoApp(QWidget):
         self.backup_status_label = QLabel("")
         self.backup_status_label.setStyleSheet("color: #55aa55; font-size: 12px;")
         self.backup_status_label.setWordWrap(True)
+        self.backup_status_label.setMinimumHeight(30)
         backup_layout.addWidget(self.backup_status_label)
         
-        layout.addWidget(backup_group)
+        layout.addWidget(backup_container)
         
         # 确定按钮
         btn_l = QHBoxLayout()
         btn_l.addStretch()
         ok_btn = QPushButton("确定")
-        ok_btn.setMinimumHeight(35)
+        ok_btn.setMinimumHeight(40)
         ok_btn.setMinimumWidth(100)
         ok_btn.clicked.connect(dialog.accept)
         btn_l.addWidget(ok_btn)
