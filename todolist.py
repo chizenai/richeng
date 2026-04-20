@@ -429,6 +429,11 @@ class TodoApp(QWidget):
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
+            QComboBox::down-arrow {
+                image: url(arrow_down.svg);
+                width: 16px;
+                height: 16px;
+            }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
             }
@@ -997,6 +1002,11 @@ class TodoApp(QWidget):
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
+            QComboBox::down-arrow {
+                image: url(arrow_down.svg);
+                width: 16px;
+                height: 16px;
+            }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
             }
@@ -1525,6 +1535,11 @@ class TodoApp(QWidget):
                 border-top-right-radius: 3px;
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
+            }
+            QComboBox::down-arrow {
+                image: url(arrow_down.svg);
+                width: 16px;
+                height: 16px;
             }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
