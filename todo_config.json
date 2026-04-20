@@ -3,5 +3,28 @@
   "height": 625,
   "x": 784,
   "y": 72,
-  "opacity": 0.8980392156862745
+  "opacity": 0.8980392156862745,
+  "categories": [
+    "工作",
+    "学习",
+    "生活",
+    "其他"
+  ],
+  "tags": [
+    "重要",
+    "紧急",
+    "待办",
+    "进行中",
+    "已完成"
+  ],
+  "shortcuts": {
+    "new_task": "Ctrl+N",
+    "add_task": "Enter",
+    "search": "Ctrl+F",
+    "show_settings": "Ctrl+S",
+    "toggle_pin": "Ctrl+P",
+    "toggle_task": "Space",
+    "delete_task": "Delete",
+    "edit_task": "Ctrl+E"
+  }
 }
