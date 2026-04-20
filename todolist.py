@@ -1,7 +1,7 @@
 import sys, json, os
-from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QListWidget, QSystemTrayIcon, QMenu, QDateTimeEdit, QSlider, QListWidgetItem, QCheckBox, QDialog, QComboBox, QFileDialog, QGroupBox, QRadioButton, QButtonGroup)
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QListWidget, QSystemTrayIcon, QMenu, QDateTimeEdit, QSlider, QListWidgetItem, QCheckBox, QDialog, QComboBox, QFileDialog, QGroupBox, QRadioButton, QButtonGroup, QInputDialog, QMessageBox, QScrollArea, QFrame)
 from PyQt6.QtCore import Qt, QPoint, QDateTime, QMimeData, QTimer, QDate
-from PyQt6.QtGui import QAction, QDrag
+from PyQt6.QtGui import QAction, QDrag, QKeySequence, QShortcut
 
 def get_app_dir():
     if getattr(sys, 'frozen', False):
@@ -28,6 +28,20 @@ PRIORITY_NAMES = {
     PRIORITY_HIGH: "高",
     PRIORITY_MEDIUM: "中",
     PRIORITY_LOW: "低"
+}
+
+DEFAULT_CATEGORIES = ["工作", "学习", "生活", "其他"]
+DEFAULT_TAGS = ["重要", "紧急", "待办", "进行中", "已完成"]
+
+DEFAULT_SHORTCUTS = {
+    "new_task": "Ctrl+N",
+    "add_task": "Enter",
+    "search": "Ctrl+F",
+    "show_settings": "Ctrl+S",
+    "toggle_pin": "Ctrl+P",
+    "toggle_task": "Space",
+    "delete_task": "Delete",
+    "edit_task": "Ctrl+E"
 }
 
 
@@ -99,10 +113,17 @@ class TodoApp(QWidget):
     def __init__(self):
         super().__init__()
         self.data = {"daily": [], "recent": []}
+        self.categories = DEFAULT_CATEGORIES.copy()
+        self.tags = DEFAULT_TAGS.copy()
+        self.shortcuts = DEFAULT_SHORTCUTS.copy()
+        self.search_text = ""
+        self.current_category_filter = "全部"
+        self.current_tag_filter = "全部"
         self.load_data()
         self.init_window()
         self.init_ui()
         self.init_tray_icon()
+        self.init_shortcuts()
         self.dragging = False
         self.offset = QPoint()
         
@@ -144,6 +165,165 @@ class TodoApp(QWidget):
         self.auto_backup_timer.timeout.connect(self.check_auto_backup)
         # 每小时检查一次
         self.auto_backup_timer.start(60 * 60 * 1000)
+
+    def init_shortcuts(self):
+        # 初始化快捷键
+        self.shortcuts_list = []
+        
+        # 快捷键名称到描述的映射
+        self.shortcut_descriptions = {
+            "new_task": "新建任务",
+            "add_task": "添加任务",
+            "search": "搜索任务",
+            "show_settings": "打开设置",
+            "toggle_pin": "切换置顶",
+            "toggle_task": "切换任务完成状态",
+            "delete_task": "删除选中任务",
+            "edit_task": "编辑选中任务"
+        }
+        
+        # 绑定快捷键
+        self.bind_shortcuts()
+    
+    def bind_shortcuts(self):
+        # 清除旧的快捷键
+        for shortcut in self.shortcuts_list:
+            shortcut.setEnabled(False)
+        self.shortcuts_list.clear()
+        
+        # 新建任务（聚焦到输入框）
+        if "new_task" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["new_task"]), self)
+                shortcut.activated.connect(lambda: self.input_box.setFocus())
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 添加任务
+        if "add_task" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["add_task"]), self.input_box)
+                shortcut.activated.connect(self.add_task)
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 搜索任务
+        if "search" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["search"]), self)
+                shortcut.activated.connect(lambda: self.search_box.setFocus())
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 打开设置
+        if "show_settings" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["show_settings"]), self)
+                shortcut.activated.connect(self.open_settings)
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 切换置顶
+        if "toggle_pin" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["toggle_pin"]), self)
+                shortcut.activated.connect(self.toggle_pin)
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 切换任务完成状态（对选中的任务）
+        if "toggle_task" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["toggle_task"]), self)
+                shortcut.activated.connect(self.toggle_selected_task)
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 删除选中任务
+        if "delete_task" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["delete_task"]), self)
+                shortcut.activated.connect(self.delete_selected_task)
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+        
+        # 编辑选中任务
+        if "edit_task" in self.shortcuts:
+            try:
+                shortcut = QShortcut(QKeySequence(self.shortcuts["edit_task"]), self)
+                shortcut.activated.connect(self.edit_selected_task)
+                self.shortcuts_list.append(shortcut)
+            except:
+                pass
+    
+    def toggle_selected_task(self):
+        # 切换选中任务的完成状态
+        # 先检查每日事务列表
+        if self.daily_list.currentRow() >= 0:
+            index = self.daily_list.currentRow()
+            # 找到实际的数据索引（考虑筛选）
+            actual_index = self.get_actual_task_index("daily", index)
+            if actual_index is not None:
+                task = self.data["daily"][actual_index]
+                task["done"] = not task["done"]
+                self.save_data()
+                self.refresh_lists()
+        # 再检查最近事务列表
+        elif self.recent_list.currentRow() >= 0:
+            index = self.recent_list.currentRow()
+            actual_index = self.get_actual_task_index("recent", index)
+            if actual_index is not None:
+                task = self.data["recent"][actual_index]
+                task["done"] = not task["done"]
+                self.save_data()
+                self.refresh_lists()
+    
+    def delete_selected_task(self):
+        # 删除选中的任务
+        if self.daily_list.currentRow() >= 0:
+            index = self.daily_list.currentRow()
+            actual_index = self.get_actual_task_index("daily", index)
+            if actual_index is not None:
+                self.data["daily"].pop(actual_index)
+                self.save_data()
+                self.refresh_lists()
+        elif self.recent_list.currentRow() >= 0:
+            index = self.recent_list.currentRow()
+            actual_index = self.get_actual_task_index("recent", index)
+            if actual_index is not None:
+                self.data["recent"].pop(actual_index)
+                self.save_data()
+                self.refresh_lists()
+    
+    def edit_selected_task(self):
+        # 编辑选中的任务
+        if self.daily_list.currentRow() >= 0:
+            index = self.daily_list.currentRow()
+            actual_index = self.get_actual_task_index("daily", index)
+            if actual_index is not None:
+                self.edit_task(actual_index, "daily")
+        elif self.recent_list.currentRow() >= 0:
+            index = self.recent_list.currentRow()
+            actual_index = self.get_actual_task_index("recent", index)
+            if actual_index is not None:
+                self.edit_task(actual_index, "recent")
+    
+    def get_actual_task_index(self, t_type, display_index):
+        # 根据显示索引获取实际的数据索引（考虑筛选条件）
+        visible_count = 0
+        for idx, task in enumerate(self.data[t_type]):
+            if self.should_show_task(task):
+                if visible_count == display_index:
+                    return idx
+                visible_count += 1
+        return None
 
     def get_backup_config(self):
         # 从配置文件获取备份设置
@@ -261,7 +441,44 @@ class TodoApp(QWidget):
         hl.addWidget(self.close_btn)
         layout.addLayout(hl)
 
-        # 第一行：输入框和任务类型按钮
+        # 第一行：搜索框
+        search_layout = QHBoxLayout()
+        search_label = QLabel("🔍 搜索:")
+        search_label.setStyleSheet("color: #ffffff; font-size: 12px;")
+        self.search_box = QLineEdit()
+        self.search_box.setPlaceholderText("输入关键词搜索任务...")
+        self.search_box.textChanged.connect(self.on_search_changed)
+        search_layout.addWidget(search_label)
+        search_layout.addWidget(self.search_box)
+        layout.addLayout(search_layout)
+        
+        # 第二行：分类和标签筛选
+        filter_layout = QHBoxLayout()
+        
+        category_label = QLabel("分类:")
+        category_label.setStyleSheet("color: #ffffff; font-size: 12px;")
+        self.category_filter_combo = QComboBox()
+        self.category_filter_combo.addItem("全部")
+        self.category_filter_combo.addItems(self.categories)
+        self.category_filter_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
+        self.category_filter_combo.currentIndexChanged.connect(lambda: self.on_filter_changed())
+        
+        tag_label = QLabel("标签:")
+        tag_label.setStyleSheet("color: #ffffff; font-size: 12px;")
+        self.tag_filter_combo = QComboBox()
+        self.tag_filter_combo.addItem("全部")
+        self.tag_filter_combo.addItems(self.tags)
+        self.tag_filter_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
+        self.tag_filter_combo.currentIndexChanged.connect(lambda: self.on_filter_changed())
+        
+        filter_layout.addWidget(category_label)
+        filter_layout.addWidget(self.category_filter_combo)
+        filter_layout.addWidget(tag_label)
+        filter_layout.addWidget(self.tag_filter_combo)
+        filter_layout.addStretch()
+        layout.addLayout(filter_layout)
+        
+        # 第三行：输入框和任务类型按钮
         input_layout = QHBoxLayout()
         self.input_box = QLineEdit()
         self.input_box.setPlaceholderText("输入待办事项...")
@@ -282,8 +499,23 @@ class TodoApp(QWidget):
         input_layout.addWidget(self.recent_btn)
         layout.addLayout(input_layout)
         
-        # 第二行：日期时间选择器、优先级选择器和添加按钮
+        # 第四行：分类选择器、标签选择器、日期时间选择器、优先级选择器和添加按钮
         date_layout = QHBoxLayout()
+        
+        # 分类选择器
+        self.category_combo = QComboBox()
+        self.category_combo.addItems(self.categories)
+        self.category_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 12px;")
+        date_layout.addWidget(QLabel("分类:"))
+        date_layout.addWidget(self.category_combo)
+        
+        # 标签选择器（多个标签，用逗号分隔）
+        self.tag_input = QLineEdit()
+        self.tag_input.setPlaceholderText("标签（逗号分隔）")
+        self.tag_input.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 12px;")
+        date_layout.addWidget(QLabel("标签:"))
+        date_layout.addWidget(self.tag_input)
+        
         self.date_picker = QDateTimeEdit()
         self.date_picker.setCalendarPopup(True)
         self.date_picker.setDateTime(QDateTime.currentDateTime())
@@ -408,31 +640,90 @@ class TodoApp(QWidget):
     def add_task(self):
         text = self.input_box.text().strip()
         if not text: return
+        
+        # 获取分类和标签
+        category = self.category_combo.currentText()
+        tags_str = self.tag_input.text().strip()
+        tags = [t.strip() for t in tags_str.split(",") if t.strip()] if tags_str else []
+        
         priority = self.get_priority_from_index(self.priority_combo.currentIndex())
+        
+        # 创建任务对象
+        task = {
+            "text": text,
+            "done": False,
+            "priority": priority,
+            "category": category,
+            "tags": tags
+        }
+        
         if self.recent_btn.isChecked():
-            self.data["recent"].append({"text": text, "deadline": self.date_picker.dateTime().toString("yyyy-MM-dd HH:mm"), "done": False, "priority": priority})
+            task["deadline"] = self.date_picker.dateTime().toString("yyyy-MM-dd HH:mm")
+            self.data["recent"].append(task)
         else:
-            self.data["daily"].append({"text": text, "done": False, "priority": priority})
+            self.data["daily"].append(task)
+        
         self.input_box.clear()
         self.priority_combo.setCurrentIndex(1)
+        self.tag_input.clear()
         self.save_data()
         self.refresh_lists()
 
+    def should_show_task(self, task):
+        # 检查任务是否应该显示（基于搜索和筛选条件）
+        # 搜索条件
+        if self.search_text:
+            search_lower = self.search_text.lower()
+            if search_lower not in task.get("text", "").lower():
+                # 也搜索标签
+                tags = task.get("tags", [])
+                if not any(search_lower in tag.lower() for tag in tags):
+                    return False
+        
+        # 分类筛选
+        if self.current_category_filter != "全部":
+            if task.get("category", "其他") != self.current_category_filter:
+                return False
+        
+        # 标签筛选
+        if self.current_tag_filter != "全部":
+            tags = task.get("tags", [])
+            if self.current_tag_filter not in tags:
+                return False
+        
+        return True
+    
     def refresh_lists(self):
         self.daily_list.clear()
         self.recent_list.clear()
+        
+        # 显示符合条件的任务
         for idx, task in enumerate(self.data["recent"]):
-            item = QListWidgetItem()
-            w = self.create_task_widget(task, idx, "recent")
-            item.setSizeHint(w.sizeHint())
-            self.recent_list.addItem(item)
-            self.recent_list.setItemWidget(item, w)
+            if self.should_show_task(task):
+                item = QListWidgetItem()
+                w = self.create_task_widget(task, idx, "recent")
+                item.setSizeHint(w.sizeHint())
+                self.recent_list.addItem(item)
+                self.recent_list.setItemWidget(item, w)
+        
         for idx, task in enumerate(self.data["daily"]):
-            item = QListWidgetItem()
-            w = self.create_task_widget(task, idx, "daily")
-            item.setSizeHint(w.sizeHint())
-            self.daily_list.addItem(item)
-            self.daily_list.setItemWidget(item, w)
+            if self.should_show_task(task):
+                item = QListWidgetItem()
+                w = self.create_task_widget(task, idx, "daily")
+                item.setSizeHint(w.sizeHint())
+                self.daily_list.addItem(item)
+                self.daily_list.setItemWidget(item, w)
+    
+    def on_search_changed(self, text):
+        # 搜索框内容改变时更新搜索条件并刷新列表
+        self.search_text = text
+        self.refresh_lists()
+    
+    def on_filter_changed(self):
+        # 筛选条件改变时更新筛选条件并刷新列表
+        self.current_category_filter = self.category_filter_combo.currentText()
+        self.current_tag_filter = self.tag_filter_combo.currentText()
+        self.refresh_lists()
 
     def get_priority(self, task):
         return task.get("priority", PRIORITY_MEDIUM)
@@ -490,7 +781,22 @@ class TodoApp(QWidget):
         
         l.addWidget(cb)
         l.addWidget(priority_label)
+        
+        # 分类标签
+        category = task.get("category", "其他")
+        category_label = QLabel(f"[{category}]")
+        category_label.setStyleSheet("color: #88ccff; font-size: 10px;")
+        l.addWidget(category_label)
+        
         l.addWidget(tl)
+        
+        # 标签显示
+        tags = task.get("tags", [])
+        if tags:
+            tags_str = ", ".join(tags)
+            tags_label = QLabel(f"🏷️ {tags_str}")
+            tags_label.setStyleSheet("color: #aa88ff; font-size: 9px;")
+            l.addWidget(tags_label)
         
         if t_type == "recent":
             dl = QLabel(task["deadline"])
@@ -632,7 +938,7 @@ class TodoApp(QWidget):
         # 创建对话框
         dialog = QDialog(self)
         dialog.setWindowTitle("编辑任务")
-        dialog.setFixedSize(400, 280)
+        dialog.setFixedSize(400, 400)
         # 设置对话框样式，与主界面保持一致
         dialog.setStyleSheet('''
             QDialog { background-color: rgba(30, 30, 35, 230); }
@@ -641,6 +947,7 @@ class TodoApp(QWidget):
             QPushButton { background-color: #4a4a5a; border-radius: 5px; padding: 8px 15px; color: #ffffff; font-family: 'Microsoft YaHei'; font-size: 14px; }
             QPushButton:hover { background-color: #5a5a6a; }
             QPushButton:checked { background-color: #6a6a7a; border: 1px solid #ffffff; }
+            QComboBox { background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 12px; }
         ''')
         
         layout = QVBoxLayout(dialog)
@@ -654,6 +961,28 @@ class TodoApp(QWidget):
         content_edit = QLineEdit()
         content_edit.setText(task["text"])
         layout.addWidget(content_edit)
+        
+        # 分类和标签选择
+        category_label = QLabel("分类:")
+        layout.addWidget(category_label)
+        
+        category_combo = QComboBox()
+        category_combo.addItems(self.categories)
+        current_category = task.get("category", "其他")
+        # 设置当前分类
+        for i in range(category_combo.count()):
+            if category_combo.itemText(i) == current_category:
+                category_combo.setCurrentIndex(i)
+                break
+        layout.addWidget(category_combo)
+        
+        tags_label = QLabel("标签（逗号分隔）:")
+        layout.addWidget(tags_label)
+        
+        tags_edit = QLineEdit()
+        current_tags = task.get("tags", [])
+        tags_edit.setText(", ".join(current_tags) if current_tags else "")
+        layout.addWidget(tags_edit)
         
         # 任务类型选择
         type_label = QLabel("任务类型:")
@@ -768,6 +1097,11 @@ class TodoApp(QWidget):
             if not new_text:
                 return  # 如果内容为空，不做修改
             
+            # 获取新的分类和标签
+            new_category = category_combo.currentText()
+            new_tags_str = tags_edit.text().strip()
+            new_tags = [t.strip() for t in new_tags_str.split(",") if t.strip()] if new_tags_str else []
+            
             # 获取新的优先级
             if high_radio.isChecked():
                 new_priority = PRIORITY_HIGH
@@ -784,6 +1118,8 @@ class TodoApp(QWidget):
                 # 类型不变，只更新内容、优先级和截止时间
                 self.data[t_type][index]["text"] = new_text
                 self.data[t_type][index]["priority"] = new_priority
+                self.data[t_type][index]["category"] = new_category
+                self.data[t_type][index]["tags"] = new_tags
                 if new_type == "recent":
                     new_time = date_picker.dateTime().toString("yyyy-MM-dd HH:mm")
                     self.data[t_type][index]["deadline"] = new_time
@@ -793,7 +1129,13 @@ class TodoApp(QWidget):
                 old_task = self.data[t_type].pop(index)
                 
                 # 创建新任务
-                new_task = {"text": new_text, "done": old_task["done"], "priority": new_priority}
+                new_task = {
+                    "text": new_text, 
+                    "done": old_task["done"], 
+                    "priority": new_priority,
+                    "category": new_category,
+                    "tags": new_tags
+                }
                 if new_type == "recent":
                     new_time = date_picker.dateTime().toString("yyyy-MM-dd HH:mm")
                     new_task["deadline"] = new_time
@@ -814,6 +1156,15 @@ class TodoApp(QWidget):
                     "daily": loaded_data.get("daily", []),
                     "recent": loaded_data.get("recent", []),
                 }
+                
+                # 为旧数据添加默认的分类和标签（向后兼容）
+                for task_type in ["daily", "recent"]:
+                    for task in self.data[task_type]:
+                        if "category" not in task:
+                            task["category"] = "其他"  # 默认分类
+                        if "tags" not in task:
+                            task["tags"] = []  # 默认空标签
+                
                 # 检查是否需要刷新每日事务
                 self.check_daily_refresh()
             except Exception:
@@ -901,6 +1252,19 @@ class TodoApp(QWidget):
                         self.move(config["x"], config["y"])
                     if "opacity" in config:
                         self.setWindowOpacity(config["opacity"])
+                    
+                    # 加载分类和标签
+                    if "categories" in config:
+                        self.categories = config["categories"]
+                    if "tags" in config:
+                        self.tags = config["tags"]
+                    
+                    # 加载快捷键配置
+                    if "shortcuts" in config:
+                        # 合并默认快捷键和用户自定义快捷键
+                        for key, value in config["shortcuts"].items():
+                            if key in DEFAULT_SHORTCUTS:
+                                self.shortcuts[key] = value
                 return True
             except Exception:
                 return False
@@ -912,7 +1276,10 @@ class TodoApp(QWidget):
             "height": self.height(),
             "x": self.x(),
             "y": self.y(),
-            "opacity": self.windowOpacity()
+            "opacity": self.windowOpacity(),
+            "categories": self.categories,
+            "tags": self.tags,
+            "shortcuts": self.shortcuts
         }
         try:
             with open(CONFIG_FILE, "w", encoding="utf-8") as f:
@@ -1020,7 +1387,7 @@ class TodoApp(QWidget):
     def open_settings(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("设置")
-        dialog.setFixedSize(400, 400)
+        dialog.setFixedSize(500, 600)
         
         # 设置对话框整体样式
         dialog.setStyleSheet('''
@@ -1059,16 +1426,63 @@ class TodoApp(QWidget):
             QPushButton:hover { 
                 background-color: #5a5a6a; 
             }
+            QLineEdit { 
+                background-color: #3b3b45; 
+                border: 1px solid #555; 
+                border-radius: 5px; 
+                padding: 8px; 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QListWidget {
+                background-color: #3b3b45;
+                border: 1px solid #555;
+                border-radius: 5px;
+                color: #ffffff;
+            }
+            QComboBox {
+                background-color: #3b3b45;
+                color: #ffffff;
+                border: 1px solid #555;
+                border-radius: 3px;
+                padding: 2px;
+                font-size: 12px;
+            }
+            QScrollArea {
+                background: transparent;
+                border: none;
+            }
+            QScrollBar:vertical {
+                background: #3b3b45;
+                width: 10px;
+                border-radius: 5px;
+            }
+            QScrollBar::handle:vertical {
+                background: #6a6a7a;
+                border-radius: 5px;
+                min-height: 20px;
+            }
         ''')
         
-        layout = QVBoxLayout(dialog)
-        layout.setSpacing(15)
-        layout.setContentsMargins(25, 25, 25, 25)
+        main_layout = QVBoxLayout(dialog)
+        main_layout.setSpacing(10)
+        main_layout.setContentsMargins(15, 15, 15, 15)
+        
+        # 创建滚动区域
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        
+        scroll_content = QWidget()
+        scroll_layout = QVBoxLayout(scroll_content)
+        scroll_layout.setSpacing(15)
+        scroll_layout.setContentsMargins(10, 10, 10, 10)
         
         # 透明度设置标题
         opacity_title = QLabel("透明度设置")
         opacity_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
-        layout.addWidget(opacity_title)
+        scroll_layout.addWidget(opacity_title)
         
         # 透明度设置
         op_l = QHBoxLayout()
@@ -1081,19 +1495,131 @@ class TodoApp(QWidget):
         slider.setValue(int(self.windowOpacity() * 100))
         slider.valueChanged.connect(lambda v: self.setWindowOpacity(v / 100))
         op_l.addWidget(slider)
-        layout.addLayout(op_l)
+        scroll_layout.addLayout(op_l)
         
         # 添加分隔线
-        separator = QLabel("")
-        separator.setStyleSheet("border-top: 1px solid #555;")
-        layout.addWidget(separator)
+        separator1 = QLabel("")
+        separator1.setStyleSheet("border-top: 1px solid #555;")
+        scroll_layout.addWidget(separator1)
+        
+        # 快捷键设置标题
+        shortcut_title = QLabel("快捷键设置")
+        shortcut_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
+        scroll_layout.addWidget(shortcut_title)
+        
+        # 快捷键说明
+        shortcut_note = QLabel("点击快捷键输入框，然后按下新的快捷键组合")
+        shortcut_note.setStyleSheet("color: #aaaaaa; font-size: 11px;")
+        scroll_layout.addWidget(shortcut_note)
+        
+        # 存储快捷键输入框的引用，以便保存时读取
+        shortcut_edits = {}
+        
+        # 为每个快捷键创建输入项
+        for shortcut_key in DEFAULT_SHORTCUTS.keys():
+            if shortcut_key in self.shortcut_descriptions:
+                shortcut_layout = QHBoxLayout()
+                
+                # 快捷键描述标签
+                desc_label = QLabel(self.shortcut_descriptions[shortcut_key] + ":")
+                desc_label.setStyleSheet("color: #ffffff; font-size: 13px;")
+                desc_label.setMinimumWidth(120)
+                shortcut_layout.addWidget(desc_label)
+                
+                # 快捷键输入框
+                shortcut_edit = QLineEdit()
+                shortcut_edit.setText(self.shortcuts.get(shortcut_key, DEFAULT_SHORTCUTS[shortcut_key]))
+                shortcut_edit.setReadOnly(True)  # 只读，通过事件捕获按键
+                shortcut_edit.setMinimumWidth(120)
+                shortcut_edit.setProperty("shortcut_key", shortcut_key)
+                
+                # 重置按钮
+                reset_btn = QPushButton("重置")
+                reset_btn.setMinimumWidth(60)
+                reset_btn.setMinimumHeight(30)
+                reset_btn.setStyleSheet("font-size: 12px; padding: 5px;")
+                reset_btn.clicked.connect(lambda checked, key=shortcut_key, edit=shortcut_edit: self.reset_shortcut(key, edit))
+                
+                shortcut_layout.addWidget(shortcut_edit)
+                shortcut_layout.addWidget(reset_btn)
+                shortcut_layout.addStretch()
+                
+                shortcut_edits[shortcut_key] = shortcut_edit
+                scroll_layout.addLayout(shortcut_layout)
+        
+        # 添加分隔线
+        separator2 = QLabel("")
+        separator2.setStyleSheet("border-top: 1px solid #555;")
+        scroll_layout.addWidget(separator2)
+        
+        # 分类管理标题
+        category_title = QLabel("分类管理")
+        category_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
+        scroll_layout.addWidget(category_title)
+        
+        # 分类列表
+        category_list = QListWidget()
+        category_list.addItems(self.categories)
+        category_list.setMaximumHeight(100)
+        scroll_layout.addWidget(category_list)
+        
+        # 分类操作按钮
+        category_btn_layout = QHBoxLayout()
+        
+        add_category_btn = QPushButton("添加分类")
+        add_category_btn.setMinimumHeight(30)
+        add_category_btn.clicked.connect(lambda: self.add_category(category_list))
+        category_btn_layout.addWidget(add_category_btn)
+        
+        remove_category_btn = QPushButton("删除选中")
+        remove_category_btn.setMinimumHeight(30)
+        remove_category_btn.clicked.connect(lambda: self.remove_category(category_list))
+        category_btn_layout.addWidget(remove_category_btn)
+        
+        scroll_layout.addLayout(category_btn_layout)
+        
+        # 添加分隔线
+        separator3 = QLabel("")
+        separator3.setStyleSheet("border-top: 1px solid #555;")
+        scroll_layout.addWidget(separator3)
+        
+        # 标签管理标题
+        tag_title = QLabel("标签管理")
+        tag_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
+        scroll_layout.addWidget(tag_title)
+        
+        # 标签列表
+        tag_list = QListWidget()
+        tag_list.addItems(self.tags)
+        tag_list.setMaximumHeight(100)
+        scroll_layout.addWidget(tag_list)
+        
+        # 标签操作按钮
+        tag_btn_layout = QHBoxLayout()
+        
+        add_tag_btn = QPushButton("添加标签")
+        add_tag_btn.setMinimumHeight(30)
+        add_tag_btn.clicked.connect(lambda: self.add_tag(tag_list))
+        tag_btn_layout.addWidget(add_tag_btn)
+        
+        remove_tag_btn = QPushButton("删除选中")
+        remove_tag_btn.setMinimumHeight(30)
+        remove_tag_btn.clicked.connect(lambda: self.remove_tag(tag_list))
+        tag_btn_layout.addWidget(remove_tag_btn)
+        
+        scroll_layout.addLayout(tag_btn_layout)
+        
+        # 添加分隔线
+        separator4 = QLabel("")
+        separator4.setStyleSheet("border-top: 1px solid #555;")
+        scroll_layout.addWidget(separator4)
         
         # 数据备份与恢复标题
         backup_title = QLabel("数据备份与恢复")
         backup_title.setStyleSheet("font-weight: bold; font-size: 16px; color: #ffffff;")
-        layout.addWidget(backup_title)
+        scroll_layout.addWidget(backup_title)
         
-        # 备份恢复容器（使用QWidget代替QGroupBox，避免标题样式问题）
+        # 备份恢复容器
         backup_container = QWidget()
         backup_container.setStyleSheet("""
             QWidget {
@@ -1126,19 +1652,125 @@ class TodoApp(QWidget):
         self.backup_status_label.setMinimumHeight(30)
         backup_layout.addWidget(self.backup_status_label)
         
-        layout.addWidget(backup_container)
+        scroll_layout.addWidget(backup_container)
         
-        # 确定按钮
+        # 添加伸缩空间
+        scroll_layout.addStretch()
+        
+        # 设置滚动区域内容
+        scroll_area.setWidget(scroll_content)
+        main_layout.addWidget(scroll_area)
+        
+        # 按钮区域
         btn_l = QHBoxLayout()
         btn_l.addStretch()
+        
+        cancel_btn = QPushButton("取消")
+        cancel_btn.setMinimumHeight(40)
+        cancel_btn.setMinimumWidth(80)
+        cancel_btn.clicked.connect(dialog.reject)
+        btn_l.addWidget(cancel_btn)
+        
         ok_btn = QPushButton("确定")
         ok_btn.setMinimumHeight(40)
-        ok_btn.setMinimumWidth(100)
-        ok_btn.clicked.connect(dialog.accept)
+        ok_btn.setMinimumWidth(80)
+        ok_btn.clicked.connect(lambda: self.save_settings_and_close(dialog, shortcut_edits, category_list, tag_list))
         btn_l.addWidget(ok_btn)
-        layout.addLayout(btn_l)
+        
+        main_layout.addLayout(btn_l)
         
         dialog.exec()
+    
+    def reset_shortcut(self, shortcut_key, edit_widget):
+        # 重置快捷键为默认值
+        default_value = DEFAULT_SHORTCUTS.get(shortcut_key, "")
+        edit_widget.setText(default_value)
+    
+    def add_category(self, list_widget):
+        # 添加新分类
+        text, ok = QInputDialog.getText(self, "添加分类", "请输入分类名称:")
+        if ok and text.strip():
+            if text.strip() not in self.categories:
+                list_widget.addItem(text.strip())
+    
+    def remove_category(self, list_widget):
+        # 删除选中的分类
+        current_item = list_widget.currentItem()
+        if current_item:
+            category = current_item.text()
+            # 不允许删除所有分类，至少保留一个
+            if list_widget.count() > 1:
+                list_widget.takeItem(list_widget.row(current_item))
+            else:
+                QMessageBox.warning(self, "警告", "至少需要保留一个分类！")
+    
+    def add_tag(self, list_widget):
+        # 添加新标签
+        text, ok = QInputDialog.getText(self, "添加标签", "请输入标签名称:")
+        if ok and text.strip():
+            if text.strip() not in self.tags:
+                list_widget.addItem(text.strip())
+    
+    def remove_tag(self, list_widget):
+        # 删除选中的标签
+        current_item = list_widget.currentItem()
+        if current_item:
+            list_widget.takeItem(list_widget.row(current_item))
+    
+    def save_settings_and_close(self, dialog, shortcut_edits, category_list, tag_list):
+        # 保存快捷键设置
+        for key, edit in shortcut_edits.items():
+            self.shortcuts[key] = edit.text()
+        
+        # 保存分类设置
+        new_categories = []
+        for i in range(category_list.count()):
+            new_categories.append(category_list.item(i).text())
+        self.categories = new_categories
+        
+        # 保存标签设置
+        new_tags = []
+        for i in range(tag_list.count()):
+            new_tags.append(tag_list.item(i).text())
+        self.tags = new_tags
+        
+        # 重新绑定快捷键
+        self.bind_shortcuts()
+        
+        # 保存配置
+        self.save_config()
+        
+        # 更新主界面的分类和标签选择器
+        if hasattr(self, 'category_combo'):
+            current_category = self.category_combo.currentText()
+            self.category_combo.clear()
+            self.category_combo.addItems(self.categories)
+            # 尝试恢复之前的选择
+            index = self.category_combo.findText(current_category)
+            if index >= 0:
+                self.category_combo.setCurrentIndex(index)
+        
+        if hasattr(self, 'category_filter_combo'):
+            current_filter = self.category_filter_combo.currentText()
+            self.category_filter_combo.clear()
+            self.category_filter_combo.addItem("全部")
+            self.category_filter_combo.addItems(self.categories)
+            # 尝试恢复之前的选择
+            index = self.category_filter_combo.findText(current_filter)
+            if index >= 0:
+                self.category_filter_combo.setCurrentIndex(index)
+        
+        if hasattr(self, 'tag_filter_combo'):
+            current_tag_filter = self.tag_filter_combo.currentText()
+            self.tag_filter_combo.clear()
+            self.tag_filter_combo.addItem("全部")
+            self.tag_filter_combo.addItems(self.tags)
+            # 尝试恢复之前的选择
+            index = self.tag_filter_combo.findText(current_tag_filter)
+            if index >= 0:
+                self.tag_filter_combo.setCurrentIndex(index)
+        
+        dialog.accept()
 
     def handle_export_backup(self, dialog):
         success, message = self.export_backup()
