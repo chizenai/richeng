@@ -938,7 +938,7 @@ class TodoApp(QWidget):
         # 创建对话框
         dialog = QDialog(self)
         dialog.setWindowTitle("编辑任务")
-        dialog.setFixedSize(400, 400)
+        dialog.setFixedSize(450, 550)
         # 设置对话框样式，与主界面保持一致
         dialog.setStyleSheet('''
             QDialog { background-color: rgba(30, 30, 35, 230); }
@@ -1475,6 +1475,12 @@ class TodoApp(QWidget):
         scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         
         scroll_content = QWidget()
+        # 设置滚动内容区域的背景色，与对话框一致
+        scroll_content.setStyleSheet("""
+            QWidget {
+                background-color: rgba(30, 30, 35, 255);
+            }
+        """)
         scroll_layout = QVBoxLayout(scroll_content)
         scroll_layout.setSpacing(15)
         scroll_layout.setContentsMargins(10, 10, 10, 10)
