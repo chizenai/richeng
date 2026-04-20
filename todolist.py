@@ -429,15 +429,6 @@ class TodoApp(QWidget):
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
-            QComboBox::down-arrow {
-                image: none;
-                border-left: 6px solid transparent;
-                border-right: 6px solid transparent;
-                border-top: 8px solid #ffffff;
-                width: 0px;
-                height: 0px;
-                margin-right: 8px;
-            }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
             }
@@ -1006,15 +997,6 @@ class TodoApp(QWidget):
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
-            QComboBox::down-arrow {
-                image: none;
-                border-left: 6px solid transparent;
-                border-right: 6px solid transparent;
-                border-top: 8px solid #ffffff;
-                width: 0px;
-                height: 0px;
-                margin-right: 8px;
-            }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
             }
@@ -1543,15 +1525,6 @@ class TodoApp(QWidget):
                 border-top-right-radius: 3px;
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
-            }
-            QComboBox::down-arrow {
-                image: none;
-                border-left: 6px solid transparent;
-                border-right: 6px solid transparent;
-                border-top: 8px solid #ffffff;
-                width: 0px;
-                height: 0px;
-                margin-right: 8px;
             }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
