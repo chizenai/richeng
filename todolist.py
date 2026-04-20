@@ -410,6 +410,53 @@ class TodoApp(QWidget):
             QListWidget { background: transparent; border: none; }
             QLabel { color: #ffffff; }
             
+            /* 下拉框样式 */
+            QComboBox {
+                background-color: #3b3b45;
+                color: #ffffff;
+                border: 1px solid #555;
+                border-radius: 3px;
+                padding: 2px 25px 2px 8px;
+                font-size: 12px;
+                min-height: 20px;
+            }
+            QComboBox::drop-down {
+                subcontrol-origin: padding;
+                subcontrol-position: right center;
+                width: 25px;
+                border-left: 1px solid #555;
+                border-top-right-radius: 3px;
+                border-bottom-right-radius: 3px;
+                background-color: #4a4a5a;
+            }
+            QComboBox::down-arrow {
+                subcontrol-origin: content;
+                subcontrol-position: center center;
+                width: 10px;
+                height: 10px;
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                border-top: 6px solid #ffffff;
+            }
+            QComboBox::drop-down:hover {
+                background-color: #5a5a6a;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #3b3b45;
+                color: #ffffff;
+                border: 1px solid #555;
+                selection-background-color: #5a5a6a;
+                selection-color: #ffffff;
+                outline: none;
+            }
+            QComboBox QAbstractItemView::item {
+                padding: 8px 10px;
+                min-height: 20px;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background-color: #5a5a6a;
+            }
+            
             /* 日历组件样式 */
             QCalendarWidget { background-color: #3b3b45; color: #ffffff; }
             QCalendarWidget QAbstractItemView { background-color: #3b3b45; color: #ffffff; }
@@ -952,19 +999,30 @@ class TodoApp(QWidget):
                 color: #ffffff; 
                 border: 1px solid #555; 
                 border-radius: 3px; 
-                padding: 2px; 
+                padding: 2px 25px 2px 8px; 
                 font-size: 12px; 
+                min-height: 20px;
             }
             QComboBox::drop-down {
-                border: none;
-                width: 20px;
+                subcontrol-origin: padding;
+                subcontrol-position: right center;
+                width: 25px;
+                border-left: 1px solid #555;
+                border-top-right-radius: 3px;
+                border-bottom-right-radius: 3px;
+                background-color: #4a4a5a;
             }
             QComboBox::down-arrow {
-                image: none;
+                subcontrol-origin: content;
+                subcontrol-position: center center;
+                width: 10px;
+                height: 10px;
                 border-left: 5px solid transparent;
                 border-right: 5px solid transparent;
-                border-top: 5px solid #ffffff;
-                margin-right: 5px;
+                border-top: 6px solid #ffffff;
+            }
+            QComboBox::drop-down:hover {
+                background-color: #5a5a6a;
             }
             QComboBox QAbstractItemView {
                 background-color: #3b3b45;
@@ -972,9 +1030,14 @@ class TodoApp(QWidget):
                 border: 1px solid #555;
                 selection-background-color: #5a5a6a;
                 selection-color: #ffffff;
+                outline: none;
             }
             QComboBox QAbstractItemView::item {
-                padding: 5px;
+                padding: 8px 10px;
+                min-height: 20px;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background-color: #5a5a6a;
             }
         ''')
         
@@ -1474,19 +1537,30 @@ class TodoApp(QWidget):
                 color: #ffffff;
                 border: 1px solid #555;
                 border-radius: 3px;
-                padding: 2px;
+                padding: 2px 25px 2px 8px;
                 font-size: 12px;
+                min-height: 20px;
             }
             QComboBox::drop-down {
-                border: none;
-                width: 20px;
+                subcontrol-origin: padding;
+                subcontrol-position: right center;
+                width: 25px;
+                border-left: 1px solid #555;
+                border-top-right-radius: 3px;
+                border-bottom-right-radius: 3px;
+                background-color: #4a4a5a;
             }
             QComboBox::down-arrow {
-                image: none;
+                subcontrol-origin: content;
+                subcontrol-position: center center;
+                width: 10px;
+                height: 10px;
                 border-left: 5px solid transparent;
                 border-right: 5px solid transparent;
-                border-top: 5px solid #ffffff;
-                margin-right: 5px;
+                border-top: 6px solid #ffffff;
+            }
+            QComboBox::drop-down:hover {
+                background-color: #5a5a6a;
             }
             QComboBox QAbstractItemView {
                 background-color: #3b3b45;
@@ -1494,9 +1568,14 @@ class TodoApp(QWidget):
                 border: 1px solid #555;
                 selection-background-color: #5a5a6a;
                 selection-color: #ffffff;
+                outline: none;
             }
             QComboBox QAbstractItemView::item {
-                padding: 5px;
+                padding: 8px 10px;
+                min-height: 20px;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background-color: #5a5a6a;
             }
             QScrollArea {
                 background: transparent;
