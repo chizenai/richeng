@@ -947,7 +947,35 @@ class TodoApp(QWidget):
             QPushButton { background-color: #4a4a5a; border-radius: 5px; padding: 8px 15px; color: #ffffff; font-family: 'Microsoft YaHei'; font-size: 14px; }
             QPushButton:hover { background-color: #5a5a6a; }
             QPushButton:checked { background-color: #6a6a7a; border: 1px solid #ffffff; }
-            QComboBox { background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 12px; }
+            QComboBox { 
+                background-color: #3b3b45; 
+                color: #ffffff; 
+                border: 1px solid #555; 
+                border-radius: 3px; 
+                padding: 2px; 
+                font-size: 12px; 
+            }
+            QComboBox::drop-down {
+                border: none;
+                width: 20px;
+            }
+            QComboBox::down-arrow {
+                image: none;
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                border-top: 5px solid #ffffff;
+                margin-right: 5px;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #3b3b45;
+                color: #ffffff;
+                border: 1px solid #555;
+                selection-background-color: #5a5a6a;
+                selection-color: #ffffff;
+            }
+            QComboBox QAbstractItemView::item {
+                padding: 5px;
+            }
         ''')
         
         layout = QVBoxLayout(dialog)
@@ -1449,6 +1477,27 @@ class TodoApp(QWidget):
                 padding: 2px;
                 font-size: 12px;
             }
+            QComboBox::drop-down {
+                border: none;
+                width: 20px;
+            }
+            QComboBox::down-arrow {
+                image: none;
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                border-top: 5px solid #ffffff;
+                margin-right: 5px;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #3b3b45;
+                color: #ffffff;
+                border: 1px solid #555;
+                selection-background-color: #5a5a6a;
+                selection-color: #ffffff;
+            }
+            QComboBox QAbstractItemView::item {
+                padding: 5px;
+            }
             QScrollArea {
                 background: transparent;
                 border: none;
@@ -1694,8 +1743,8 @@ class TodoApp(QWidget):
     
     def add_category(self, list_widget):
         # 添加新分类
-        text, ok = QInputDialog.getText(self, "添加分类", "请输入分类名称:")
-        if ok and text.strip():
+        text = self.show_input_dialog("添加分类", "请输入分类名称:")
+        if text and text.strip():
             if text.strip() not in self.categories:
                 list_widget.addItem(text.strip())
     
@@ -1708,14 +1757,132 @@ class TodoApp(QWidget):
             if list_widget.count() > 1:
                 list_widget.takeItem(list_widget.row(current_item))
             else:
-                QMessageBox.warning(self, "警告", "至少需要保留一个分类！")
+                self.show_warning_dialog("警告", "至少需要保留一个分类！")
     
     def add_tag(self, list_widget):
         # 添加新标签
-        text, ok = QInputDialog.getText(self, "添加标签", "请输入标签名称:")
-        if ok and text.strip():
+        text = self.show_input_dialog("添加标签", "请输入标签名称:")
+        if text and text.strip():
             if text.strip() not in self.tags:
                 list_widget.addItem(text.strip())
+    
+    def show_input_dialog(self, title, label_text):
+        # 自定义输入对话框，使用与应用一致的样式
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setFixedSize(300, 150)
+        dialog.setStyleSheet('''
+            QDialog { 
+                background-color: rgba(30, 30, 35, 255); 
+            }
+            QLabel { 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QLineEdit { 
+                background-color: #3b3b45; 
+                border: 1px solid #555; 
+                border-radius: 5px; 
+                padding: 8px; 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QPushButton { 
+                background-color: #4a4a5a; 
+                border-radius: 5px; 
+                padding: 8px 15px; 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QPushButton:hover { 
+                background-color: #5a5a6a; 
+            }
+        ''')
+        
+        layout = QVBoxLayout(dialog)
+        layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
+        
+        # 标签
+        label = QLabel(label_text)
+        layout.addWidget(label)
+        
+        # 输入框
+        input_edit = QLineEdit()
+        layout.addWidget(input_edit)
+        
+        # 按钮
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+        
+        cancel_btn = QPushButton("取消")
+        cancel_btn.setMinimumWidth(80)
+        cancel_btn.clicked.connect(dialog.reject)
+        btn_layout.addWidget(cancel_btn)
+        
+        ok_btn = QPushButton("确定")
+        ok_btn.setMinimumWidth(80)
+        ok_btn.clicked.connect(dialog.accept)
+        btn_layout.addWidget(ok_btn)
+        
+        layout.addLayout(btn_layout)
+        
+        # 显示对话框
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            return input_edit.text()
+        return None
+    
+    def show_warning_dialog(self, title, message):
+        # 自定义警告对话框，使用与应用一致的样式
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setFixedSize(350, 120)
+        dialog.setStyleSheet('''
+            QDialog { 
+                background-color: rgba(30, 30, 35, 255); 
+            }
+            QLabel { 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QPushButton { 
+                background-color: #4a4a5a; 
+                border-radius: 5px; 
+                padding: 8px 15px; 
+                color: #ffffff; 
+                font-family: 'Microsoft YaHei'; 
+                font-size: 14px; 
+            }
+            QPushButton:hover { 
+                background-color: #5a5a6a; 
+            }
+        ''')
+        
+        layout = QVBoxLayout(dialog)
+        layout.setSpacing(15)
+        layout.setContentsMargins(20, 20, 20, 20)
+        
+        # 消息标签
+        label = QLabel(message)
+        label.setWordWrap(True)
+        layout.addWidget(label)
+        
+        # 按钮
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+        
+        ok_btn = QPushButton("确定")
+        ok_btn.setMinimumWidth(80)
+        ok_btn.clicked.connect(dialog.accept)
+        btn_layout.addWidget(ok_btn)
+        
+        layout.addLayout(btn_layout)
+        
+        dialog.exec()
     
     def remove_tag(self, list_widget):
         # 删除选中的标签
