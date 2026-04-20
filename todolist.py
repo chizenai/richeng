@@ -507,7 +507,6 @@ class TodoApp(QWidget):
         self.category_filter_combo = QComboBox()
         self.category_filter_combo.addItem("全部")
         self.category_filter_combo.addItems(self.categories)
-        self.category_filter_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
         self.category_filter_combo.currentIndexChanged.connect(lambda: self.on_filter_changed())
         
         tag_label = QLabel("标签:")
@@ -515,7 +514,6 @@ class TodoApp(QWidget):
         self.tag_filter_combo = QComboBox()
         self.tag_filter_combo.addItem("全部")
         self.tag_filter_combo.addItems(self.tags)
-        self.tag_filter_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
         self.tag_filter_combo.currentIndexChanged.connect(lambda: self.on_filter_changed())
         
         filter_layout.addWidget(category_label)
@@ -552,7 +550,6 @@ class TodoApp(QWidget):
         # 分类选择器
         self.category_combo = QComboBox()
         self.category_combo.addItems(self.categories)
-        self.category_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 12px;")
         date_layout.addWidget(QLabel("分类:"))
         date_layout.addWidget(self.category_combo)
         
@@ -573,7 +570,6 @@ class TodoApp(QWidget):
         self.priority_combo = QComboBox()
         self.priority_combo.addItems(["高优先级", "中优先级", "低优先级"])
         self.priority_combo.setCurrentIndex(1)  # 默认中优先级
-        self.priority_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 12px;")
         
         add_btn = QPushButton("+")
         add_btn.clicked.connect(self.add_task)
@@ -598,7 +594,6 @@ class TodoApp(QWidget):
         # 排序下拉框
         self.daily_sort_combo = QComboBox()
         self.daily_sort_combo.addItems(["默认顺序", "按完成状态", "按优先级（高到低）", "按优先级（低到高）"])
-        self.daily_sort_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
         self.daily_sort_combo.currentIndexChanged.connect(lambda: self.on_daily_sort_changed())
         
         daily_header_layout.addWidget(daily_label)
@@ -623,7 +618,6 @@ class TodoApp(QWidget):
         # 排序下拉框
         self.recent_sort_combo = QComboBox()
         self.recent_sort_combo.addItems(["默认顺序", "按截止日期", "按完成状态", "自动排序（即将到期优先）", "按优先级（高到低）", "按优先级（低到高）"])
-        self.recent_sort_combo.setStyleSheet("background-color: #3b3b45; color: #ffffff; border: 1px solid #555; border-radius: 3px; padding: 2px; font-size: 10px;")
         self.recent_sort_combo.currentIndexChanged.connect(lambda: self.on_recent_sort_changed())
         
         recent_header_layout.addWidget(recent_label)
