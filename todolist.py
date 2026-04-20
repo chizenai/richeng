@@ -416,27 +416,27 @@ class TodoApp(QWidget):
                 color: #ffffff;
                 border: 1px solid #555;
                 border-radius: 3px;
-                padding: 2px 25px 2px 8px;
+                padding: 5px 30px 5px 10px;
                 font-size: 12px;
-                min-height: 20px;
+                min-height: 25px;
             }
             QComboBox::drop-down {
                 subcontrol-origin: padding;
                 subcontrol-position: right center;
-                width: 25px;
+                width: 30px;
                 border-left: 1px solid #555;
                 border-top-right-radius: 3px;
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
             QComboBox::down-arrow {
-                subcontrol-origin: content;
-                subcontrol-position: center center;
-                width: 10px;
-                height: 10px;
-                border-left: 5px solid transparent;
-                border-right: 5px solid transparent;
-                border-top: 6px solid #ffffff;
+                image: none;
+                border-left: 6px solid transparent;
+                border-right: 6px solid transparent;
+                border-top: 8px solid #ffffff;
+                width: 0px;
+                height: 0px;
+                margin-right: 8px;
             }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
@@ -994,32 +994,32 @@ class TodoApp(QWidget):
             QPushButton { background-color: #4a4a5a; border-radius: 5px; padding: 8px 15px; color: #ffffff; font-family: 'Microsoft YaHei'; font-size: 14px; }
             QPushButton:hover { background-color: #5a5a6a; }
             QPushButton:checked { background-color: #6a6a7a; border: 1px solid #ffffff; }
-            QComboBox { 
-                background-color: #3b3b45; 
-                color: #ffffff; 
-                border: 1px solid #555; 
-                border-radius: 3px; 
-                padding: 2px 25px 2px 8px; 
-                font-size: 12px; 
-                min-height: 20px;
+            QComboBox {
+                background-color: #3b3b45;
+                color: #ffffff;
+                border: 1px solid #555;
+                border-radius: 3px;
+                padding: 5px 30px 5px 10px;
+                font-size: 12px;
+                min-height: 25px;
             }
             QComboBox::drop-down {
                 subcontrol-origin: padding;
                 subcontrol-position: right center;
-                width: 25px;
+                width: 30px;
                 border-left: 1px solid #555;
                 border-top-right-radius: 3px;
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
             QComboBox::down-arrow {
-                subcontrol-origin: content;
-                subcontrol-position: center center;
-                width: 10px;
-                height: 10px;
-                border-left: 5px solid transparent;
-                border-right: 5px solid transparent;
-                border-top: 6px solid #ffffff;
+                image: none;
+                border-left: 6px solid transparent;
+                border-right: 6px solid transparent;
+                border-top: 8px solid #ffffff;
+                width: 0px;
+                height: 0px;
+                margin-right: 8px;
             }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
@@ -1537,27 +1537,27 @@ class TodoApp(QWidget):
                 color: #ffffff;
                 border: 1px solid #555;
                 border-radius: 3px;
-                padding: 2px 25px 2px 8px;
+                padding: 5px 30px 5px 10px;
                 font-size: 12px;
-                min-height: 20px;
+                min-height: 25px;
             }
             QComboBox::drop-down {
                 subcontrol-origin: padding;
                 subcontrol-position: right center;
-                width: 25px;
+                width: 30px;
                 border-left: 1px solid #555;
                 border-top-right-radius: 3px;
                 border-bottom-right-radius: 3px;
                 background-color: #4a4a5a;
             }
             QComboBox::down-arrow {
-                subcontrol-origin: content;
-                subcontrol-position: center center;
-                width: 10px;
-                height: 10px;
-                border-left: 5px solid transparent;
-                border-right: 5px solid transparent;
-                border-top: 6px solid #ffffff;
+                image: none;
+                border-left: 6px solid transparent;
+                border-right: 6px solid transparent;
+                border-top: 8px solid #ffffff;
+                width: 0px;
+                height: 0px;
+                margin-right: 8px;
             }
             QComboBox::drop-down:hover {
                 background-color: #5a5a6a;
